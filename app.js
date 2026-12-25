@@ -132,7 +132,7 @@ function render(){
   h+=`<h1>Achats et garanties</h1>`;
   const l=D().items.map((a,i)=>({a,i,end:addMonths(parse(a.date),a.months)})).sort((a,b)=>a.end-b.end);
   h+=l.map(({a,i,end})=>{const n=inDays(end),all=(end-parse(a.date))||1,p=Math.max(0,Math.min(100,100*(day()-parse(a.date))/all));
-   return card('items',i,`<div class="row"><span>${esc(a.name)}</span><span>${eur(a.amount)}</span></div><div class="sub">Acheté le ${fr(parse(a.date))}${a.photo?' · ticket enregistré':''}</div><div class="bar"><i style="width:${p}%"></i></div><div class="sub ${n<60?'soon':'ok'}">${n<0?'Garantie terminée le '+fr(end):'Garantie jusqu\u2019au '+fr(end)+(n<60?' · plus que '+n+' j':'')}</div>`)}).join('')||none('Aucun achat pour le moment.');
+   return card('items',i,`<div class="row"><span>${esc(a.name)}</span><span>${eur(a.amount)}</span></div><div class="sub">${a.shop?esc(a.shop)+' · ':''}Acheté le ${fr(parse(a.date))}${a.photo?' · ticket enregistré':''}</div><div class="bar"><i style="width:${p}%"></i></div><div class="sub ${n<60?'soon':'ok'}">${n<0?'Garantie terminée le '+fr(end):'Garantie jusqu\u2019au '+fr(end)+(n<60?' · plus que '+n+' j':'')}</div>`)}).join('')||none('Aucun achat pour le moment.');
  }else{
   h+=`<h1>Réglages</h1>${db.pro?'<div class="card">💼 Compte pro activé : choisis Perso ou Pro en haut des écrans.</div>':'<button id="addpro" class="alt">+ Ajouter un compte pro</button>'}${themes()}${palCard()}<div class="card">${db.lastBackup?'Dernière sauvegarde : '+fr(parse(db.lastBackup)):'Aucune sauvegarde faite.'}</div><div class="card">Une fois par semaine : « Sauvegarder », puis « Enregistrer dans Fichiers » → iCloud Drive.</div><button id="exp">Sauvegarder</button><button id="imp" class="alt">Restaurer une sauvegarde</button>`;
  }
@@ -230,7 +230,7 @@ function form(k,i,type){
   `<label>Pour la durée, je connais<select id="mode"><option value="nb">le nombre d\u2019échéances</option><option value="fin">la date de fin</option></select></label>`+
   `<div id="bnb">${field('Nombre total d\u2019échéances (3, 4, 36…)','count','inputmode="numeric"',o.count)}</div>`+
   `<div id="bfin">${field('Date de la dernière échéance','end','type="date"',o.count?iso(addMonths(parse(o.date),o.count-1)):'')}</div>`;
- if(k==='items')h+=field('Date d\u2019achat','date','type="date"',o.date||iso(day()))+field('Garantie (mois)','months','inputmode="numeric"',o.months??24)+field('Photo du ticket','file','type="file" accept="image/*"','')+`<img id="prev" alt="Ticket" ${photo?`src="${photo}"`:'hidden'}>`;
+ if(k==='items')h+=field('Magasin ou site d\u2019achat (facultatif)','shop','autocapitalize="sentences"',o.shop)+field('Date d\u2019achat','date','type="date"',o.date||iso(day()))+field('Garantie (mois)','months','inputmode="numeric"',o.months??24)+field('Photo du ticket','file','type="file" accept="image/*"','')+`<img id="prev" alt="Ticket" ${photo?`src="${photo}"`:'hidden'}>`;
  if(k==='money')h+=field('Date','date','type="date"',(o.repeat?iso(addMonths(parse(o.date),moisIdx(monthRef())-moisIdx(parse(o.date)))):o.date)||iso(off?monthRef():day()))+(kind==='in'?`<label class="check"><input type="checkbox" id="repeat" ${o.repeat?'checked':''}> Revient chaque mois</label>`:'');
  h+=picker(o.ico);
  h+=`<button id="ok">Enregistrer</button><button id="no" class="alt">Annuler</button>`+(i==null?'':'<button id="rm" class="del">Supprimer</button>');
@@ -260,7 +260,7 @@ function form(k,i,type){
    if(n.mode==='fin'){const end=$('#end').value;if(!end)return alert('Indique la date de la dernière échéance.');
     const a=parse(n.date),z=parse(end);n.count=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth()+1}
    else n.count=Number($('#count').value);if(!Number.isInteger(n.count)||n.count<1||n.count>480)return alert('Nombre d\u2019échéances invalide.')}
-  if(k==='items'){n.months=Number($('#months').value);if(!Number.isInteger(n.months)||n.months<0||n.months>600)return alert('Durée de garantie invalide.');n.photo=photo}
+  if(k==='items'){const v=$('#shop').value.trim();if(v)n.shop=v;n.months=Number($('#months').value);if(!Number.isInteger(n.months)||n.months<0||n.months>600)return alert('Durée de garantie invalide.');n.photo=photo}
   if(i==null)D()[k].push(n);
   else if(k==='money'&&o.repeat&&moisIdx(monthRef())>moisIdx(parse(o.date))&&moisIdx(parse(n.date))===moisIdx(monthRef())){o.until=moisIdx(monthRef())-1;D()[k].push(n)}
   else D()[k][i]=n;done()};
